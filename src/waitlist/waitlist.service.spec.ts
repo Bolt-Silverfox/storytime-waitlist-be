@@ -6,8 +6,6 @@ import { WaitlistDal } from './waitlist-dal';
 
 describe('WaitlistService', () => {
   let service: WaitlistService;
-  let emailService: EmailService;
-  let waitlistDal: WaitlistDal;
 
   const mockWaitlistDal = {
     findByEmail: jest.fn(),
@@ -29,8 +27,6 @@ describe('WaitlistService', () => {
     }).compile();
 
     service = module.get<WaitlistService>(WaitlistService);
-    waitlistDal = module.get<WaitlistDal>(WaitlistDal);
-    emailService = module.get<EmailService>(EmailService);
   });
 
   afterEach(() => {

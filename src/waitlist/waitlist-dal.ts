@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { PrismaBaseDal } from '@hng-sdk/orm';
 import { PrismaService } from '../database/prisma.service';
 import { CreateWaitlistDto } from './dto/create-waitlist.dto';
-import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class WaitlistDal extends PrismaBaseDal<PrismaService, 'waitlistUser'> {
@@ -18,7 +17,7 @@ export class WaitlistDal extends PrismaBaseDal<PrismaService, 'waitlistUser'> {
 
   async createWaitlistEntry(data: CreateWaitlistDto) {
     return this.prisma.waitlistUser.create({
-      data: data as Prisma.WaitlistUserCreateInput,
+      data,
     });
   }
 
