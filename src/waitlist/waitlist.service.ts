@@ -27,7 +27,7 @@ export class WaitlistService {
     }
 
     // Save to database using DAL
-    const user = await this.waitlistDal.createWaitlistEntry({
+    await this.waitlistDal.createWaitlistEntry({
       email,
       name,
     });
@@ -37,7 +37,9 @@ export class WaitlistService {
       await this.emailService.sendWelcomeEmail(email, name);
       this.logger.log(`Email sent to ${email}`);
     } catch (error) {
-      this.logger.error(`Failed to send welcome email: ${error.message}`);
+      this.logger.error(
+        `Failed to send welcome email: ${(error as Error).message}`,
+      );
     }
 
     return {
@@ -53,7 +55,7 @@ export class WaitlistService {
       limit: 1000,
     });
 
-    return result.data as WaitlistUser[];
+    return result.data;
   }
 
   async getPaginatedEmails(page: number = 1, limit: number = 10) {

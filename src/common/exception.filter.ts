@@ -7,12 +7,12 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
-import { Request, Response } from 'express';
+import { Response } from 'express';
 
 export interface ErrorResponse {
   status: string;
   data: null;
-  message: string;
+  message: string | string[];
   error: string | object;
 }
 
@@ -21,11 +21,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let message = 'Internal server error';
-    let error = 'Unknown error';
+    let message: string | string[] = 'Internal server error';
+    let error: string | string[] = 'Unknown error';
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -37,7 +36,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         typeof exceptionResponse === 'object' &&
         exceptionResponse !== null
       ) {
-        const responseObj = exceptionResponse as any;
+        const responseObj = exceptionResponse as {
+          message?: string | string[];
+          error?: string;
+        };
         message = responseObj.message || responseObj.error || 'Error occurred';
         error = responseObj.error || responseObj.message || 'Error details';
       }

@@ -20,7 +20,10 @@ async function bootstrap() {
 
   // Enable CORS with protection
   app.enableCors({
-    origin: (origin, callback) => {
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
       // Match storytimeapp.me and all subdomains (e.g., www.storytimeapp.me, app.storytimeapp.me)
       const storytimePattern = /^https?:\/\/([a-z0-9-]+\.)*storytimeapp\.me$/i;
       // Match localhost on any port (e.g., localhost:3000, localhost:5173, 127.0.0.1:8080)
@@ -90,4 +93,4 @@ async function bootstrap() {
   logger.log(`Application is running on: http://localhost:${port}`);
   logger.log(`Swagger docs available at: http://localhost:${port}/docs`);
 }
-bootstrap();
+void bootstrap();

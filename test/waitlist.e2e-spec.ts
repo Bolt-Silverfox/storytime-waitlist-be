@@ -3,11 +3,19 @@ import { INestApplication } from '@nestjs/common';
 import { ValidationPipe } from '@nestjs/common';
 import { App } from 'supertest/types';
 import request from 'supertest';
+import { execSync } from 'child_process';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from '../src/database/prisma.service';
 import { EmailService } from '../src/email/email.service';
 import { ResponseInterceptor } from '../src/common/response.interceptor';
 import { AllExceptionsFilter } from '../src/common/exception.filter';
+
+interface ApiEnvelope {
+  status: string;
+  data: unknown;
+  message: unknown;
+  error: unknown;
+}
 
 describe('Waitlist (e2e)', () => {
   let app: INestApplication<App>;
@@ -17,10 +25,7 @@ describe('Waitlist (e2e)', () => {
     sendWelcomeEmail: jest.fn().mockResolvedValue(undefined),
   };
 
-  beforeAll(async () => {
-    // Set up test database schema
-    const { execSync } = require('child_process');
-
+  beforeAll(() => {
     // Push schema to test database (or run migrations)
     try {
       execSync('npx prisma db push --force-reset', {
@@ -28,7 +33,7 @@ describe('Waitlist (e2e)', () => {
         env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL },
       });
       console.log('✅ Test database schema initialized');
-    } catch (error) {
+    } catch {
       console.log('Database setup failed, continuing with tests...');
     }
   });
@@ -65,7 +70,7 @@ describe('Waitlist (e2e)', () => {
     // Clean up test data
     try {
       await prisma.waitlistUser.deleteMany();
-    } catch (error) {
+    } catch {
       // Ignore if table doesn't exist
     }
   });
@@ -84,11 +89,12 @@ describe('Waitlist (e2e)', () => {
         })
         .expect(201)
         .expect((res) => {
-          expect(res.body.status).toBe('success');
-          expect(res.body.data).toHaveProperty('email', 'test@example.com');
-          expect(res.body.data).toHaveProperty('name', 'John Doe');
-          expect(res.body.message).toBe('Operation completed successfully');
-          expect(res.body.error).toBeNull();
+          const body = res.body as ApiEnvelope;
+          expect(body.status).toBe('success');
+          expect(body.data).toHaveProperty('email', 'test@example.com');
+          expect(body.data).toHaveProperty('name', 'John Doe');
+          expect(body.message).toBe('Operation completed successfully');
+          expect(body.error).toBeNull();
         });
     });
 
@@ -111,10 +117,11 @@ describe('Waitlist (e2e)', () => {
         })
         .expect(409)
         .expect((res) => {
-          expect(res.body.status).toBe('error');
-          expect(res.body.data).toBeNull();
-          expect(res.body.message).toBe('Email already registered in waitlist');
-          expect(res.body.error).toBeDefined();
+          const body = res.body as ApiEnvelope;
+          expect(body.status).toBe('error');
+          expect(body.data).toBeNull();
+          expect(body.message).toBe('Email already registered in waitlist');
+          expect(body.error).toBeDefined();
         });
     });
 
@@ -127,11 +134,12 @@ describe('Waitlist (e2e)', () => {
         })
         .expect(400)
         .expect((res) => {
-          expect(res.body.status).toBe('error');
-          expect(res.body.data).toBeNull();
-          expect(Array.isArray(res.body.message)).toBe(true);
-          expect(res.body.message).toContain('email must be an email');
-          expect(res.body.error).toBe('Bad Request');
+          const body = res.body as ApiEnvelope;
+          expect(body.status).toBe('error');
+          expect(body.data).toBeNull();
+          expect(Array.isArray(body.message)).toBe(true);
+          expect(body.message).toContain('email must be an email');
+          expect(body.error).toBe('Bad Request');
         });
     });
 
@@ -144,12 +152,13 @@ describe('Waitlist (e2e)', () => {
         })
         .expect(400)
         .expect((res) => {
-          expect(res.body.status).toBe('error');
-          expect(res.body.data).toBeNull();
-          expect(Array.isArray(res.body.message)).toBe(true);
-          expect(res.body.message).toContain('name should not be empty');
-          expect(res.body.message).toContain('name must be a string');
-          expect(res.body.error).toBe('Bad Request');
+          const body = res.body as ApiEnvelope;
+          expect(body.status).toBe('error');
+          expect(body.data).toBeNull();
+          expect(Array.isArray(body.message)).toBe(true);
+          expect(body.message).toContain('name should not be empty');
+          expect(body.message).toContain('name must be a string');
+          expect(body.error).toBe('Bad Request');
         });
     });
   });
@@ -170,14 +179,16 @@ describe('Waitlist (e2e)', () => {
         .get('/api/v1/waitlist/emails')
         .expect(200)
         .expect((res) => {
-          expect(res.body.status).toBe('success');
-          expect(Array.isArray(res.body.data)).toBe(true);
-          expect(res.body.data).toHaveLength(2);
-          expect(res.body.data[0]).toHaveProperty('email');
-          expect(res.body.data[0]).toHaveProperty('name');
-          expect(res.body.data[0]).toHaveProperty('id');
-          expect(res.body.message).toBe('Operation completed successfully');
-          expect(res.body.error).toBeNull();
+          const body = res.body as ApiEnvelope;
+          expect(body.status).toBe('success');
+          expect(Array.isArray(body.data)).toBe(true);
+          const rows = body.data as unknown[];
+          expect(rows).toHaveLength(2);
+          expect(rows[0]).toHaveProperty('email');
+          expect(rows[0]).toHaveProperty('name');
+          expect(rows[0]).toHaveProperty('id');
+          expect(body.message).toBe('Operation completed successfully');
+          expect(body.error).toBeNull();
         });
     });
   });

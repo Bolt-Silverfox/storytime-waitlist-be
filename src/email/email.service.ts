@@ -11,7 +11,7 @@ export class EmailService {
   private transporter: nodemailer.Transporter;
 
   constructor(private configService: ConfigService<Env, true>) {
-    const encryption = this.configService.get('MAIL_ENCRYPTION', 'TLS');
+    const encryption = this.configService.get<string>('MAIL_ENCRYPTION', 'TLS');
 
     this.transporter = nodemailer.createTransport({
       host: this.configService.get('MAIL_HOST', 'smtp.gmail.com'),
@@ -66,7 +66,7 @@ export class EmailService {
     email: string,
     message: string,
   ): Promise<void> {
-    const adminEmail = this.configService.get(
+    const adminEmail = this.configService.get<string>(
       'MAIL_FROM_ADDRESS',
       'team@storytimeapp.me',
     );
