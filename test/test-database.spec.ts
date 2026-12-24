@@ -66,6 +66,63 @@ describe('resolveTestDatabaseUrl', () => {
     );
   });
 
+  it.each([
+    'postgresql://user:pw@localhost:5432/waitlist_test?schema=public',
+    'postgresql://user:pw@localhost:5432/waitlist_test?connection_limit=1',
+    'postgresql://user:pw@localhost:5432/waitlist_test?schema=public&connection_limit=1',
+  ])('accepts allowlisted query parameters %s', (url) => {
+    expect(resolveTestDatabaseUrl({ TEST_DATABASE_URL: url })).toBe(url);
+  });
+
+  it.each([
+    'postgresql://user:pw@localhost:5432/waitlist_test?host=db.prod.example.com',
+    'postgresql://user:pw@localhost:5432/waitlist_test?schema=public&host=db.prod.example.com',
+    'postgresql://user:pw@localhost:5432/waitlist_test?%68ost=db.prod.example.com',
+    'postgresql://user:pw@localhost:5432/waitlist_test?HOST=db.prod.example.com',
+    'postgresql://user:pw@localhost:5432/waitlist_test?host=%2Ftmp',
+    'postgresql://user:pw@localhost:5432/waitlist_test?hostaddr=10.0.0.5',
+    'postgresql://user:pw@localhost:5432/waitlist_test?port=6543',
+    'postgresql://user:pw@localhost:5432/waitlist_test?service=prod',
+    'postgresql://user:pw@localhost:5432/waitlist_test?options=-c%20search_path%3Dpublic',
+    'postgresql://user:pw@localhost:5432/waitlist_test?dbname=storytime',
+    'postgresql://user:pw@localhost:5432/waitlist_test?user=admin',
+  ])('refuses a connection-changing query parameter %s', (url) => {
+    expect(() => resolveTestDatabaseUrl({ TEST_DATABASE_URL: url })).toThrow(
+      /query parameter/,
+    );
+  });
+
+  it('refuses a fragment', () => {
+    expect(() =>
+      resolveTestDatabaseUrl({
+        TEST_DATABASE_URL:
+          'postgresql://user:pw@localhost:5432/waitlist_test#host=db.prod.example.com',
+      }),
+    ).toThrow(/fragment/);
+  });
+
+  it.each([
+    'postgresql://user:pw@localhost:5432/storytime/ignored_test',
+    'postgresql://user:pw@localhost:5432/waitlist_test/',
+    'postgresql://user:pw@localhost:5432/storytime%2Fwaitlist_test',
+    'postgresql://user:pw@localhost:5432/waitlist%5Ftest',
+    'postgresql://user:pw@localhost:5432/%77aitlist_test',
+  ])('refuses anything but one plain path segment %s', (url) => {
+    expect(() => resolveTestDatabaseUrl({ TEST_DATABASE_URL: url })).toThrow(
+      /single unencoded database name/,
+    );
+  });
+
+  it.each([
+    'postgresql://user:pw@localhost,db.prod.example.com:5432/waitlist_test',
+    'postgresql://user:pw@localhost:5432,db.prod.example.com:5432/waitlist_test',
+    'postgresql://localhost:5432@db.prod.example.com/waitlist_test',
+  ])('refuses multi-host and userinfo tricks %s', (url) => {
+    expect(() => resolveTestDatabaseUrl({ TEST_DATABASE_URL: url })).toThrow(
+      /Refusing to run e2e tests/,
+    );
+  });
+
   it('keeps the password out of the error message', () => {
     expect(() =>
       resolveTestDatabaseUrl({
