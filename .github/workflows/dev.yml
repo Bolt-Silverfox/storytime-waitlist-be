@@ -35,7 +35,7 @@ jobs:
           version: 9
 
       - name: Install dependencies
-        run: pnpm install --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       # Install runs with --ignore-scripts, so @prisma/client's postinstall
       # (generate) is skipped. PrismaService extends PrismaClient, so tests can't
@@ -46,8 +46,11 @@ jobs:
           # generate does not connect; prisma.config.ts only requires the var to exist.
           DATABASE_URL: postgresql://user:pass@localhost:5432/db?schema=public
 
-      - name: Run tests (if any)
-        run: pnpm test || echo "⚠ No tests found"
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Run tests
+        run: pnpm test
 
   deploy:
     name: Deploy Backend to Server
