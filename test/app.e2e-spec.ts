@@ -4,6 +4,10 @@ import { ValidationPipe } from '@nestjs/common';
 import { App } from 'supertest/types';
 import request from 'supertest';
 import { AppModule } from './../src/app.module';
+import { PrismaService } from '../src/database/prisma.service';
+import { resolveTestDatabaseUrl } from './test-database';
+
+const testDatabaseUrl = resolveTestDatabaseUrl(process.env);
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -11,7 +15,12 @@ describe('AppController (e2e)', () => {
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useFactory({
+        factory: () => new PrismaService({ datasourceUrl: testDatabaseUrl }),
+      })
+      .compile();
 
     app = moduleFixture.createNestApplication();
 

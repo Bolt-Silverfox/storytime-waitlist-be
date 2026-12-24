@@ -3,12 +3,15 @@ import { INestApplication } from '@nestjs/common';
 import { ValidationPipe } from '@nestjs/common';
 import { App } from 'supertest/types';
 import request from 'supertest';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from '../src/database/prisma.service';
 import { EmailService } from '../src/email/email.service';
 import { ResponseInterceptor } from '../src/common/response.interceptor';
 import { AllExceptionsFilter } from '../src/common/exception.filter';
+import { resolveTestDatabaseUrl } from './test-database';
+
+const testDatabaseUrl = resolveTestDatabaseUrl(process.env);
 
 interface ApiEnvelope {
   status: string;
@@ -26,16 +29,14 @@ describe('Waitlist (e2e)', () => {
   };
 
   beforeAll(() => {
-    // Push schema to test database (or run migrations)
-    try {
-      execSync('npx prisma db push --force-reset', {
+    execFileSync(
+      'npx',
+      ['prisma', 'db', 'push', '--force-reset', '--skip-generate'],
+      {
         stdio: 'pipe',
-        env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL },
-      });
-      console.log('✅ Test database schema initialized');
-    } catch {
-      console.log('Database setup failed, continuing with tests...');
-    }
+        env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+      },
+    );
   });
 
   beforeEach(async () => {
@@ -44,6 +45,10 @@ describe('Waitlist (e2e)', () => {
     })
       .overrideProvider(EmailService)
       .useValue(mockEmailService)
+      .overrideProvider(PrismaService)
+      .useFactory({
+        factory: () => new PrismaService({ datasourceUrl: testDatabaseUrl }),
+      })
       .compile();
 
     app = moduleFixture.createNestApplication();
