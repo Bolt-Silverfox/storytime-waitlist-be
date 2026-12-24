@@ -88,6 +88,33 @@ After successfully completing the installation and environment variable setup, y
   http://localhost:3000/docs
   ```
 
+## Testing
+
+Unit tests need no database:
+
+```bash
+pnpm test
+```
+
+The e2e suite runs `prisma db push --force-reset`, which wipes the database it points at. It only uses `TEST_DATABASE_URL`, never `DATABASE_URL`, and refuses to start unless that URL's host is `localhost`, `127.0.0.1`, `[::1]` or `postgres`, its path is a single plain database name with a `test` segment (e.g. `waitlist_test`), and its only query parameters are `schema` or `connection_limit`. Run it against a throwaway container:
+
+```bash
+docker run -d --rm --name waitlist-e2e-pg -p 5440:5432 \
+  -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=waitlist_test \
+  postgres:16-alpine
+
+( for i in $(seq 1 30); do
+    docker exec waitlist-e2e-pg pg_isready -q -h localhost -U test -d waitlist_test && exit 0
+    sleep 1
+  done
+  echo "Postgres not ready after 30s" >&2; exit 1 ) \
+  && TEST_DATABASE_URL=postgresql://test:test@localhost:5440/waitlist_test pnpm test:e2e
+
+docker stop waitlist-e2e-pg
+```
+
+`TEST_DATABASE_URL` must be exported in the shell; it is not read from `.env`. The app still validates its usual environment (`DATABASE_URL`, `MAIL_*`) at startup, but the suite connects only to `TEST_DATABASE_URL`.
+
 ## API Documentation
 
 ### Base URL
